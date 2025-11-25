@@ -1,0 +1,65 @@
+stages:
+  - build
+  - push
+
+variables:
+  # Docker image names
+  BACKEND_IMAGE_NAME: "nico-backend"
+  FRONTEND_IMAGE_NAME: "nico-frontend"
+
+  # Harbor registry
+  HARBOR_URL: "harbor.railguncnr.com"
+  HARBOR_PROJECT: "nico"
+
+  # Image tags
+  IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}"
+
+#################################################
+# STAGE 1: BUILD & PUSH (Direct to Harbor)
+#################################################
+
+build-push-backend:
+  stage: build
+  tags:
+    - kubernetes
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+  before_script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$HARBOR_URL\":{\"auth\":\"$(printf '%s:%s' "$HARBOR_USERNAME" "$HARBOR_PASSWORD" | base64)\"}}}" > /kaniko/.docker/config.json
+  script:
+    - echo "Building and pushing backend image to Harbor..."
+    - /kaniko/executor
+      --context=${CI_PROJECT_DIR}/backend
+      --dockerfile=${CI_PROJECT_DIR}/backend/Dockerfile
+      --destination=${HARBOR_URL}/${HARBOR_PROJECT}/${BACKEND_IMAGE_NAME}:${IMAGE_TAG}
+      --destination=${HARBOR_URL}/${HARBOR_PROJECT}/${BACKEND_IMAGE_NAME}:latest
+      --cache=true
+      --cache-repo=${HARBOR_URL}/${HARBOR_PROJECT}/cache
+    - echo "✓ Backend image pushed successfully!"
+  only:
+    - main
+    - develop
+
+build-push-frontend:
+  stage: build
+  tags:
+    - kubernetes
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+  before_script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$HARBOR_URL\":{\"auth\":\"$(printf '%s:%s' "$HARBOR_USERNAME" "$HARBOR_PASSWORD" | base64)\"}}}" > /kaniko/.docker/config.json
+  script:
+    - echo "Building and pushing frontend image to Harbor..."
+    - /kaniko/executor
+      --context=${CI_PROJECT_DIR}/frontend
+      --dockerfile=${CI_PROJECT_DIR}/frontend/Dockerfile
+      --destination=${HARBOR_URL}/${HARBOR_PROJECT}/${FRONTEND_IMAGE_NAME}:${IMAGE_TAG}
+      --destination=${HARBOR_URL}/${HARBOR_PROJECT}/${FRONTEND_IMAGE_NAME}:latest
+      --cache=true
+      --cache-repo=${HARBOR_URL}/${HARBOR_PROJECT}/cache
+    - echo "✓ Frontend image pushed successfully!"
+  only:
+    - main
+    - develop

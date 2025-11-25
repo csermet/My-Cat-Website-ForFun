@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nico-frontend
+  namespace: nico
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nico-frontend
+  template:
+    metadata:
+      labels:
+        app: nico-frontend
+    spec:
+      imagePullSecrets:
+      - name: harbor-registry
+      containers:
+      - name: frontend
+        image: harbor.railguncnr.com/nico/nico-frontend:latest
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nico-frontend
+  namespace: nico
+spec:
+  selector:
+    app: nico-frontend
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80
+  type: ClusterIP
